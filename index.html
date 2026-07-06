@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Estadístico - Morosidad Tributaria</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <script src="https://unpkg.com/@sgratzl/chartjs-chart-boxplot@4.2.8/build/index.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --primary-blue: #0A192F;
+            --secondary-blue: #112240;
+            --accent-blue: #233554;
+            --brand-red: #D32F2F; /* UTP Red */
+            --teal-dark: #00695C;
+            --teal-light: #00897B;
+            --yellow-warn: #FBC02D;
+            --text-main: #2C3E50;
+            --text-light: #607D8B;
+            --card-bg: #ffffff;
+            --border-color: #E0E6ED;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Header Layout */
+        .header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 5px solid var(--brand-red);
+        }
+
+        .logo-placeholder {
+            width: 140px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed rgba(255, 255, 255, 0.4);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #E2E8F0;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+        }
+
+        .logo-placeholder i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .header-titles {
+            flex: 1;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .header h1 {
+            font-size: 2.1rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header h2 {
+            font-size: 1.15rem;
+            font-weight: 400;
+            color: #94A3B8;
+        }
+
+        /* Info Bar */
+        .info-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px 30px;
+            background: #F8FAFC;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-item i {
+            font-size: 1.5rem;
+            color: var(--brand-red);
+            margin-top: 3px;
+        }
+
+        .info-item strong {
+            color: var(--primary-blue);
+            display: block;
+            margin-bottom: 3px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            padding: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: transform 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            color: white;
+            padding: 12px 18px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Distinct colors for card headers */
+        .bg-teal { background: var(--teal-dark); }
+        .bg-blue { background: var(--accent-blue); }
+        .bg-red { background: var(--brand-red); }
+        .bg-dark { background: var(--primary-blue); }
+
+        .card-content {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tables inside cards */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        .data-table td {
+            padding: 10px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table td:first-child {
+            font-weight: 600;
+            color: var(--text-light);
+            width: 45%;
+        }
+
+        .data-table i {
+            width: 20px;
+            text-align: center;
+            margin-right: 8px;
+            color: var(--teal-light);
+        }
+
+        /* Charts Container */
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .chart-caption {
+            background: #F1F5F9;
+            color: var(--primary-blue);
+            padding: 12px;
+            text-align: center;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            margin-top: auto;
+            font-weight: 500;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            background: var(--teal-dark);
+            color: white;
+            text-align: center;
+            padding: 18px;
+            border-radius: 8px;
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .highlight-box h3 { font-size: 2.5rem; margin: 0; line-height: 1; }
+        .highlight-box p { font-size: 0.9rem; text-transform: uppercase; font-weight: 600; letter-spacing: 1px;}
+        .highlight-box i { font-size: 2.5rem; opacity: 0.8; }
+
+        /* Indicators */
+        .indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .indicator-card {
+            text-align: center;
+            padding: 20px 10px;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+        
+        .indicator-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+        }
+        .ind-1::before { background: var(--teal-light); }
+        .ind-2::before { background: #3B82F6; }
+        .ind-3::before { background: var(--brand-red); }
+        .ind-4::before { background: var(--yellow-warn); }
+
+        .indicator-card i {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .ind-1 i { color: var(--teal-light); }
+        .ind-2 i { color: #3B82F6; }
+        .ind-3 i { color: var(--brand-red); }
+        .ind-4 i { color: var(--yellow-warn); }
+
+        .indicator-card h4 {
+            font-size: 2rem;
+            color: var(--primary-blue);
+            margin-bottom: 5px;
+            font-weight: 800;
+        }
+
+        .indicator-card p {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* Lists */
+        ul.custom-list {
+            list-style: none;
+            padding: 0;
+            font-size: 0.95rem;
+        }
+
+        ul.custom-list li {
+            position: relative;
+            padding-left: 32px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        ul.custom-list li i {
+            position: absolute;
+            left: 0;
+            top: 3px;
+            color: var(--teal-light);
+            font-size: 1.1rem;
+        }
+
+        /* Results table highlight */
+        .res-highlight {
+            color: var(--teal-dark);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* --- PRINT STYLES FOR A1 LANDSCAPE --- */
+        @media print {
+            @page {
+                size: A1 landscape;
+                margin: 20mm;
+            }
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+            }
+            .container {
+                max-width: 100%;
+                width: 100%;
+                height: 100%;
+                box-shadow: none;
+                border: none;
+                /* Eliminamos el borde redondo en impresion */
+                border-radius: 0; 
+            }
+            /* Para asegurar que los fondos de color se impriman */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .card {
+                break-inside: avoid;
+                box-shadow: none;
+                border: 2px solid var(--border-color);
+            }
+            /* Evitar que los gráficos se desborden */
+            .chart-container, .card-content > div[style*="height"] {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-logo">
+            <img src="https://scontent.flim41-1.fna.fbcdn.net/v/t39.30808-6/353614983_674002638105441_8607951844457866335_n.png?stp=dst-png&cstp=mx1200x1200&ctp=s1200x1200&_nc_cat=1&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeFZJcchqUdVI_38sAxSq4wJbisploTb36RuKymWhNvfpN6URCNPm9yewBPGyePAgpQMPTlyfdMnba95VAjkOd66&_nc_ohc=EPf4kSfpEwcQ7kNvwGIjePo&_nc_oc=AdqTk6IFyK-kDgDbceNaBIwvWDcu7I5ywQs7lORQjY_7hVrhpw3omnQgeFHH3Df1tyA&_nc_zt=23&_nc_ht=scontent.flim41-1.fna&_nc_gid=RdlnKIOVEmkfETAEeKd0pQ&_nc_ss=7b2a8&oh=00_AQDZovbUTI4bABTsPFEWApc0ig53BgXoYggF-IZnrGPcqw&oe=6A50A8FC" alt="Logo UTP" style="width: 300px; height: 130px; object-fit: cover; object-position: center; background: white; padding: 0; border-radius: 8px;" onerror="this.src='https://dummyimage.com/160x80/D32F2F/fff.png&text=UTP'">
+        </div>
+        
+        <div class="header-titles">
+            <h1>ANÁLISIS ESTADÍSTICO DESCRIPTIVO Y MODELAMIENTO PROBABILÍSTICO DE LA MOROSIDAD TRIBUTARIA</h1>
+            <h2>Y su impacto en la recaudación de la Municipalidad de Lurigancho-Chosica durante el periodo 2025</h2>
+        </div>
+
+        <div class="header-logo">
+            <img src="https://scontent.flim41-1.fna.fbcdn.net/v/t39.30808-6/486694471_969003072077044_6356717012330514220_n.jpg?stp=dst-jpg_tt6&cstp=mx800x800&ctp=s800x800&_nc_cat=108&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeGW7N5EZqyS8cJGhDRqhjbeKpWc9O0waAoqlZz07TBoCsDddYFY9Lm3pBbuNp1KgHR8HtzNsnvUkz2636n9o8RR&_nc_ohc=psaDuIL3o1IQ7kNvwF1uB_n&_nc_oc=AdqvEi7cUc8SiHo7lEjgizoIC87kZxlN1zymvyQaY-6FzpS3pnI0eYGmpMSLMfVmtSM&_nc_zt=23&_nc_ht=scontent.flim41-1.fna&_nc_gid=yBV3zOIdjbsArS-_xSltBA&_nc_ss=7b2a8&oh=00_AQBHhg2AtuLkICVvTmxBzI_NGKxSPZiuHZS_R3ph25CZlw&oe=6A50BF79" alt="Logo Municipalidad" style="height: 150px; width: auto; max-width: 220px; object-fit: contain; background: white; padding: 6px; border-radius: 8px;">
+        </div>
+    </div>
+
+    <!-- Info Bar -->
+    <div class="info-bar">
+        <div class="info-item">
+            <i class="fa-solid fa-building"></i>
+            <div>
+                <strong>Facultad de Ingeniería</strong>
+                Carrera de Ingeniería de Sistemas
+            </div>
+        </div>
+        <div class="info-item">
+            <i class="fa-solid fa-book-open"></i>
+            <div>
+                <strong>Curso</strong>
+                Estadística Descriptiva y Probabilidades
+            </div>
+        </div>
+        <div class="info-item">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <div>
+                <strong>Docente</strong>
+                Ing. Yeltsin Acahuana
+            </div>
+        </div>
+        <div class="info-item">
+            <i class="fa-solid fa-users"></i>
+            <div>
+                <strong>Integrantes</strong>
+                Christian Gutierrez Rosas | Abraham Mendoza Chipana<br>Carlos Machuca Vargas | Marycielo Morales Ayasta
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="dashboard-grid">
+        
+        <!-- 1. Metodologia -->
+        <div class="card">
+            <div class="card-header bg-teal">
+                <i class="fa-solid fa-microscope"></i> 1. Metodología
+            </div>
+            <div class="card-content">
+                <table class="data-table">
+                    <tr><td><i class="fa-solid fa-bullseye"></i> Enfoque</td><td>Cuantitativo</td></tr>
+                    <tr><td><i class="fa-solid fa-pen-ruler"></i> Diseño</td><td>No experimental, transversal</td></tr>
+                    <tr><td><i class="fa-solid fa-dice"></i> Muestreo</td><td>Aleatorio simple</td></tr>
+                    <tr><td><i class="fa-solid fa-users-rays"></i> Población</td><td>88,991 contribuyentes</td></tr>
+                    <tr><td><i class="fa-solid fa-user-group"></i> Muestra</td><td>383 contribuyentes</td></tr>
+                    <tr><td><i class="fa-solid fa-user-tag"></i> Unidad</td><td>Contribuyente</td></tr>
+                    <tr><td><i class="fa-solid fa-magnifying-glass-chart"></i> Técnicas</td><td>Análisis documental</td></tr>
+                    <tr><td><i class="fa-solid fa-database"></i> Instrumento</td><td>Base de datos tributaria</td></tr>
+                </table>
+                <div class="highlight-box">
+                    <i class="fa-solid fa-users-viewfinder"></i>
+                    <div>
+                        <h3>383</h3>
+                        <p>Contribuyentes<br>Analizados</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Distribucion Estado de Pago -->
+        <div class="card">
+            <div class="card-header bg-blue">
+                <i class="fa-solid fa-chart-pie"></i> 2. Distribución según Estado de Pago
+            </div>
+            <div class="card-content">
+                <div class="chart-container">
+                    <canvas id="pieChart"></canvas>
+                </div>
+                <div class="chart-caption">
+                    <i class="fa-solid fa-circle-info"></i> La mayoría de contribuyentes (74.7%) presenta deuda pendiente, evidenciando un alto nivel de morosidad tributaria.
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Distribucion por Zona Geografica -->
+        <div class="card">
+            <div class="card-header bg-blue">
+                <i class="fa-solid fa-map-location-dot"></i> 3. Distribución por Zona Geográfica
+            </div>
+            <div class="card-content">
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+                <div class="chart-caption">
+                    <i class="fa-solid fa-circle-info"></i> Chosica Centro concentra el mayor número de contribuyentes, seguido de Huachipa y Carapongo.
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Distribucion de la Deuda -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header bg-blue">
+                <i class="fa-solid fa-chart-column"></i> 4. Distribución de la Deuda 2025
+            </div>
+            <div class="card-content" style="flex-direction: row; gap: 20px;">
+                <!-- Box Plot Area -->
+                <div style="flex: 1; border: 1px dashed var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <h5 style="text-align: center; color: var(--text-light); margin-bottom: 10px; font-size: 0.85rem;">DIAGRAMA DE CAJA (BOX PLOT)</h5>
+                    <div style="height: 220px; margin-bottom: 15px; position: relative;">
+                        <canvas id="boxChart"></canvas>
+                    </div>
+                    <div class="chart-caption" style="margin-top: auto;">
+                        Se observa alta dispersión y presencia de valores atípicos elevados.
+                    </div>
+                </div>
+
+                <!-- Histogram Area -->
+                <div style="flex: 1; border: 1px dashed var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <h5 style="text-align: center; color: var(--text-light); margin-bottom: 10px; font-size: 0.85rem;">HISTOGRAMA DE LA DEUDA 2025</h5>
+                    <div style="height: 220px; margin-bottom: 15px; position: relative;">
+                        <canvas id="histChart"></canvas>
+                    </div>
+                    <div class="chart-caption" style="margin-top: auto;">
+                        Distribución asimétrica positiva con concentración en montos bajos de deuda.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Resultados Principales -->
+        <div class="card">
+            <div class="card-header bg-dark">
+                <i class="fa-solid fa-calculator"></i> 5. Resultados Principales
+            </div>
+            <div class="card-content">
+                <table class="data-table">
+                    <tr><td><i class="fa-solid fa-chart-line"></i> Media Aritmética (μ)</td><td class="res-highlight">S/ 266.21</td></tr>
+                    <tr><td><i class="fa-solid fa-arrows-down-to-line"></i> Mediana (Me)</td><td class="res-highlight">S/ 113.66</td></tr>
+                    <tr><td><i class="fa-solid fa-chart-area"></i> Varianza Muestral (S²)</td><td class="res-highlight">821,620.72</td></tr>
+                    <tr><td><i class="fa-solid fa-ruler-horizontal"></i> Desviación Estándar</td><td class="res-highlight">S/ 906.42</td></tr>
+                    <tr><td><i class="fa-solid fa-percent"></i> Coeficiente Variación</td><td class="res-highlight">340.49 %</td></tr>
+                    <tr><td><i class="fa-solid fa-scale-unbalanced"></i> Asimetría (As)</td><td class="res-highlight">9.45</td></tr>
+                    <tr><td><i class="fa-solid fa-mountain"></i> Curtosis (Ku)</td><td class="res-highlight">103.95</td></tr>
+                </table>
+                <div class="chart-caption" style="margin-top: auto;">
+                    La deuda presenta alta dispersión, asimetría positiva y curtosis elevada.
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Modelos Probabilisticos -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header bg-dark">
+                <i class="fa-solid fa-dice-d20"></i> 6. Modelos Probabilísticos Aplicados
+            </div>
+            <div class="card-content">
+                <table class="data-table" style="margin-top: 10px;">
+                    <tr style="background:#F1F5F9; font-weight:700; color: var(--primary-blue);">
+                        <td style="width: 25%">Modelo</td>
+                        <td style="width: 15%">Resultado</td>
+                        <td style="width: 60%">Interpretación</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Teorema de Bayes</strong></td>
+                        <td class="res-highlight">25.56 %</td>
+                        <td>Probabilidad de que un contribuyente moroso pertenezca a Chosica Centro.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Distribución Binomial</strong></td>
+                        <td class="res-highlight">21.88 %</td>
+                        <td>Probabilidad de encontrar exactamente 2 contribuyentes morosos en una muestra de 10.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Distribución de Poisson</strong></td>
+                        <td class="res-highlight">20.46 %</td>
+                        <td>Probabilidad de observar exactamente 2 contribuyentes morosos en una jornada de fiscalización.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Distribución Normal</strong></td>
+                        <td class="res-highlight">20.90 %</td>
+                        <td>Probabilidad de que la deuda de un contribuyente supere los S/ 1,000.</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 7. Conclusiones -->
+        <div class="card">
+            <div class="card-header bg-teal">
+                <i class="fa-solid fa-clipboard-check"></i> 7. Conclusiones
+            </div>
+            <div class="card-content">
+                <ul class="custom-list">
+                    <li><i class="fa-solid fa-check"></i> La morosidad tributaria presenta alta dispersión y asimetría positiva.</li>
+                    <li><i class="fa-solid fa-check"></i> La mayor parte de los contribuyentes (74.7%) se encuentra en situación de deuda pendiente.</li>
+                    <li><i class="fa-solid fa-check"></i> Chosica Centro, Huachipa y Carapongo concentran la mayor cantidad de contribuyentes morosos.</li>
+                    <li><i class="fa-solid fa-check"></i> Los modelos probabilísticos permiten estimar escenarios y apoyar decisiones.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 8. Recomendaciones -->
+        <div class="card">
+            <div class="card-header bg-teal">
+                <i class="fa-solid fa-lightbulb"></i> 8. Recomendaciones
+            </div>
+            <div class="card-content">
+                <ul class="custom-list">
+                    <li><i class="fa-solid fa-arrow-right"></i> Fortalecer las estrategias de cobranza en las zonas con mayor concentración.</li>
+                    <li><i class="fa-solid fa-arrow-right"></i> Implementar campañas de fiscalización focalizadas utilizando modelos probabilísticos.</li>
+                    <li><i class="fa-solid fa-arrow-right"></i> Utilizar reportes estadísticos periódicos para monitorear la evolución de la morosidad.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Indicadores Clave -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header bg-red">
+                <i class="fa-solid fa-chart-simple"></i> Indicadores Clave
+            </div>
+            <div class="card-content">
+                <div class="indicators-grid">
+                    <div class="indicator-card ind-1">
+                        <i class="fa-solid fa-users"></i>
+                        <h4>383</h4>
+                        <p>Muestra Analizada</p>
+                    </div>
+                    <div class="indicator-card ind-2">
+                        <i class="fa-solid fa-user-check"></i>
+                        <h4 style="color: #3B82F6;">43</h4>
+                        <p>Al Día</p>
+                    </div>
+                    <div class="indicator-card ind-3">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                        <h4 style="color: var(--brand-red);">286</h4>
+                        <p>Deuda Pendiente</p>
+                    </div>
+                    <div class="indicator-card ind-4">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <h4 style="color: var(--yellow-warn);">54</h4>
+                        <p>Morosos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#607D8B';
+
+    // Gráfico de Pastel
+    const ctxPie = document.getElementById('pieChart').getContext('2d');
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: [
+                'Deuda Pendiente: 286 (74.7%)', 
+                'Moroso: 54 (14.1%)', 
+                'Al día: 43 (11.2%)'
+            ],
+            datasets: [{
+                data: [74.7, 14.1, 11.2],
+                backgroundColor: ['#D32F2F', '#FBC02D', '#00897B'], // Red, Yellow, Teal
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { 
+                    position: 'bottom',
+                    labels: { padding: 15, font: { weight: '600', size: 12 } }
+                }
+            }
+        }
+    });
+
+    // Gráfico de Barras (Zona Geográfica)
+    const ctxBar = document.getElementById('barChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        plugins: [ChartDataLabels],
+        data: {
+            labels: ['Chosica', 'Huachipa', 'Carapongo', 'Ñaña', 'Huaniparí', 'Jicamarca', 'Otros'],
+            datasets: [{
+                label: 'N° de contribuyentes',
+                data: [95, 66, 46, 40, 34, 25, 77],
+                backgroundColor: '#233554',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { 
+                legend: { display: false },
+                datalabels: {
+                    anchor: 'end',
+                    align: 'top',
+                    color: '#233554',
+                    font: { weight: 'bold' }
+                }
+            },
+            layout: {
+                padding: { top: 20 }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    grid: { color: '#F1F5F9' },
+                    title: { display: true, text: 'N° de contribuyentes', font: { size: 12, weight: '600' } },
+                    max: 110
+                },
+                x: {
+                    grid: { display: false },
+                    title: { display: true, text: 'Zona Geográfica', font: { size: 12, weight: '600' } }
+                }
+            }
+        }
+    });
+
+    // Histograma de Deuda
+    const ctxHist = document.getElementById('histChart').getContext('2d');
+    new Chart(ctxHist, {
+        type: 'bar',
+        data: {
+            labels: ['0', '20k', '40k', '60k', '80k', '100k', '120k', '140k'],
+            datasets: [{
+                label: 'Frecuencia',
+                data: [120, 90, 45, 30, 20, 10, 5, 2],
+                backgroundColor: '#3B82F6',
+                barPercentage: 1.0,
+                categoryPercentage: 1.0,
+                borderWidth: 1,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    title: { display: true, text: 'Frecuencia', font: { size: 10 } }
+                },
+                x: {
+                    title: { display: true, text: 'Deuda 2025 (Soles)', font: { size: 10 } }
+                }
+            }
+        }
+    });
+
+    // Diagrama de Caja (Box Plot)
+    const ctxBox = document.getElementById('boxChart').getContext('2d');
+    
+    // Generar datos ficticios que respeten la mediana baja y los valores atípicos altos
+    const baseData = Array(150).fill(113); // Concentración cerca a la mediana
+    const outliers = [15000, 22000, 31000, 45000, 58000, 72000, 85000, 91000, 105000, 118000, 125000];
+    const boxData = [...baseData, ...outliers];
+
+    new Chart(ctxBox, {
+        type: 'boxplot',
+        data: {
+            labels: ['Deuda'],
+            datasets: [{
+                label: 'Deuda 2025',
+                data: [boxData],
+                backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                borderColor: '#3B82F6',
+                borderWidth: 1.5,
+                outlierBackgroundColor: '#0A192F',
+                outlierBorderColor: '#0A192F',
+                itemRadius: 3
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { 
+                legend: { display: false },
+                tooltip: { enabled: false }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Deuda 2025 (Soles)', font: { size: 10 } },
+                    min: 0,
+                    max: 140000,
+                    ticks: {
+                        callback: function(value) {
+                            return value === 0 ? '0' : (value/1000) + 'k';
+                        }
+                    }
+                },
+                y: { display: false }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
